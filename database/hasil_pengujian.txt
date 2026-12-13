@@ -1,0 +1,46 @@
+PASS  ditolak [23505]: kategori duplikat dengan huruf berbeda
+PASS  ditolak [23514]: nama gedung kosong
+PASS  ditolak [23505]: lantai duplikat dalam gedung yang sama
+PASS  diterima: nama lantai sama di gedung berbeda
+PASS  ditolak [23503]: hapus kategori yang dipakai pengaduan
+PASS  ditolak [23503]: hapus gedung yang lokasinya dipakai pengaduan (RESTRICT)
+PASS  diterima: hapus gedung tanpa pengaduan cascade ke lantai dan ruangan
+PASS  ditolak [23514]: email tidak huruf kecil
+PASS  ditolak [23505]: email duplikat
+PASS  ditolak [23514]: role tidak valid
+PASS  ditolak [23503]: Pelapor memakai profil Admin (role tidak cocok)
+PASS  ditolak [23514]: Mahasiswa tanpa program studi
+PASS  ditolak [23514]: jenis pengguna tanpa NIM/NIP
+PASS  diterima: Mahasiswa lengkap
+PASS  ditolak [23505]: NIM/NIP ganda
+PASS  ditolak [23514]: Petugas tanpa wajib ganti sandi untuk Pelapor
+PASS  ditolak [23514]: status Ditolak tanpa alasan penolakan
+PASS  ditolak [23514]: status di luar daftar
+PASS  ditolak [23503]: Petugas sebagai pemilik pengaduan
+PASS  ditolak [23514]: ID pengaduan tidak sesuai format
+PASS  diterima: ubah nama ruangan master
+PASS  diterima: riwayat lokasi tetap terjaga setelah master berubah
+PASS  diterima: penugasan pertama (offered) ke Petugas
+PASS  ditolak [23505]: penugasan aktif kedua untuk pengaduan yang sama
+PASS  ditolak [23505]: Admin ditugaskan sebagai Petugas
+PASS  ditolak [23514]: status accepted tanpa waktu respons
+PASS  ditolak [23514]: tolak tanpa alasan
+PASS  diterima: tolak dengan alasan
+PASS  diterima: alihkan ke petugas lain setelah penolakan (riwayat tetap ada)
+PASS  diterima: jumlah riwayat penugasan = 2 (1 declined, 1 offered)
+PASS  diterima: jadwal pertama
+PASS  ditolak [23505]: dua jadwal berlaku untuk penugasan yang sama
+PASS  diterima: ubah jadwal: jadwal lama dinonaktifkan lalu jadwal baru
+PASS  ditolak [23503]: penyelesaian yang penugasannya milik pengaduan lain (FK komposit)
+PASS  diterima: penyelesaian dengan foto dan catatan
+PASS  ditolak [23505]: penugasan aktif ganda untuk pengaduan yang sudah punya penugasan aktif
+PASS  ditolak [23514]: rating dengan skor 6
+PASS  ditolak [23503]: rating oleh bukan pemilik pengaduan
+PASS  diterima: rating pertama oleh pemilik
+PASS  ditolak [23505]: rating kedua untuk pengaduan yang sama
+PASS  diterima: notifikasi masuk ke kotak masuk pemilik
+PASS  ditolak [23514]: notifikasi dengan jenis tidak dikenal
+PASS  diterima: kunci dedup pertama
+PASS  ditolak [23505]: kunci dedup kedua (pengingat tidak boleh ganda)
+PASS  diterima: hapus pengaduan mengikuti cascade ke riwayat anaknya
+PASS  diterima: setelah pengaduan dihapus, tidak ada sisa penugasan/event/rating
