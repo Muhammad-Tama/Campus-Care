@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { loadCampusService, useMockApi } from "../services/campusService";
+import * as campusService from "../services/apiCampusService";
 import { useLanguage } from "./LanguageContext";
 
 const AppDataContext = createContext(null);
@@ -14,8 +14,7 @@ export function AppDataProvider({ children }) {
   const refresh = useCallback(async () => {
     setError("");
     try {
-      const service = await loadCampusService();
-      setDb(await service.initialize());
+      setDb(await campusService.initialize());
     } catch (failure) {
       setDb(null);
       setError(failure.message);
@@ -24,27 +23,19 @@ export function AppDataProvider({ children }) {
 
   useEffect(() => {
     refresh();
-    if (!useMockApi) return;
-    const sync = (event) => {
-      if (event.key === null || event.key === "campuscare.v1") refresh();
-    };
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
   }, [refresh]);
 
   const execute = useCallback((operation, ...args) => {
     const next = queue.current.then(async () => {
-      const service = await loadCampusService();
       let result;
       try {
-        result = await service.execute(operation, ...args);
+        result = await campusService.execute(operation, ...args);
       } catch (failure) {
-        if (!useMockApi && failure.status === 401) await refresh();
+        if (failure.status === 401) await refresh();
         throw failure;
       }
       if (operation === "login" && result.mustChangePassword) return result;
-      if (useMockApi) setDb(service.workspace());
-      else await refresh();
+      await refresh();
       return result;
     });
     queue.current = next.catch(() => {});
