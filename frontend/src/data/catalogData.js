@@ -1,14 +1,4 @@
-export const categories = [
-  "Ruang Kelas",
-  "Laboratorium",
-  "Komputer",
-  "Jaringan Internet",
-  "AC",
-  "Proyektor",
-  "Lift",
-  "Fasilitas Lainnya",
-  "Toilet",
-];
+export const categories = [];
 
 export const catalogVersion = 3;
 export const catalogKey = (name) => String(name ?? "").trim().toLowerCase();
