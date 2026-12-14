@@ -1,7 +1,7 @@
-export const useMockApi = import.meta.env.VITE_USE_MOCK_API !== "false";
+export const useMockApi = import.meta.env.VITE_USE_MOCK_API === "true";
 
 export function loadCampusService() {
-  return import.meta.env.VITE_USE_MOCK_API !== "false"
+  return useMockApi
     ? import("./mockCampusService")
     : import("./apiCampusService");
 }
