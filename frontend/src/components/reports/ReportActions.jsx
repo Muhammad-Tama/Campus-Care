@@ -49,6 +49,7 @@ function ReportActionForm({ action, report, onClose }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (saving) return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
     setSaving(true);
     setError("");
@@ -103,7 +104,7 @@ function ReportActionForm({ action, report, onClose }) {
         )}
         {error && <p role="alert">{t(error)}</p>}
         <div className="actions">
-          <button disabled={saving || (action === "finish" && !photo) || (action === "assign" && !technicians.length)}>{t("Konfirmasi")}</button>
+          <button aria-busy={saving} disabled={saving || (action === "finish" && !photo) || (action === "assign" && !technicians.length)}>{t("Konfirmasi")}</button>
           <button type="button" className="quiet" disabled={saving} onClick={closeDialog}>
             {t("Batal")}
           </button>
@@ -120,17 +121,22 @@ export function ReportActions({ report, actions }) {
   const navigate = useNavigate();
   const [action, setAction] = useState("");
   const [error, setError] = useState("");
+  const [removing, setRemoving] = useState(false);
   const permissions = allowed(report, user);
   const available = (actions || Object.keys(permissions)).filter((key) => permissions[key]);
   if (!available.length) return null;
 
   async function remove() {
-    if (!confirm(t("Hapus laporan ini?"))) return;
+    if (removing || !confirm(t("Hapus laporan ini?"))) return;
+    setRemoving(true);
+    setError("");
     try {
       await execute("removeReport", report.id, user.id);
       navigate(rolePath(user.role, user.role === "Admin" ? "reports" : "history"));
     } catch (failure) {
       setError(failure.message);
+    } finally {
+      setRemoving(false);
     }
   }
 
@@ -139,8 +145,8 @@ export function ReportActions({ report, actions }) {
       <div className="actions">
         {available.map((key) => {
           if (key === "edit") return <Link key={key} className="btn" to={"/app/edit/" + report.id}>{t("Edit laporan")}</Link>;
-          if (key === "remove") return <button key={key} type="button" className="quiet" onClick={remove}>{t("Hapus")}</button>;
-          return <button key={key} type="button" className="quiet" onClick={() => setAction(key)}>{t(key === "rate" ? "Berikan Rating" : labelFor(key, report))}</button>;
+          if (key === "remove") return <button key={key} type="button" className="quiet" disabled={removing} aria-busy={removing} onClick={remove}>{t("Hapus")}</button>;
+          return <button key={key} type="button" className="quiet" disabled={removing} onClick={() => setAction(key)}>{t(key === "rate" ? "Berikan Rating" : labelFor(key, report))}</button>;
         })}
       </div>
       {action && permissions[action] && <ReportActionForm action={action} report={report} onClose={() => setAction("")} />}

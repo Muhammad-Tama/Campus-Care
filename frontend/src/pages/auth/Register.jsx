@@ -18,6 +18,7 @@ export default function Register() {
 
   async function submit(event) {
     event.preventDefault();
+    if (saving) return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
     setSaving(true);
     try {
@@ -44,7 +45,7 @@ export default function Register() {
         <div className="registration-details"><ReporterFields required /></div>
         <PasswordField label={t("Kata sandi")} name="password" minLength={8} autoComplete="new-password" />
         <PasswordField label={t("Konfirmasi sandi")} name="confirm" autoComplete="new-password" />
-        <button disabled={saving}>{t("Daftar")}</button>
+        <button disabled={saving} aria-busy={saving}>{t("Daftar")}</button>
       </form>
       {error && <p role="alert">{t(error)}</p>}
     </>

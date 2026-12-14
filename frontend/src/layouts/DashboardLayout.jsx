@@ -1,6 +1,6 @@
 import { useMockApi } from "../services/campusService";
 import { useMotionPresence } from "../components/ui/useMotionPresence";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, NavLink } from "react-router";
 import {
   Bell, ClipboardList, ClipboardPlus, History,
@@ -28,26 +28,45 @@ const sharedTitles = {
   profile: "Profil Saya",
 };
 
+const mobileSidebar = "(max-width: 900px)";
+
 export default function DashboardLayout() {
   const { user } = useAuth();
   const { db, execute } = useAppData();
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
+  const [mobile, setMobile] = useState(() => window.matchMedia(mobileSidebar).matches);
+  const drawerOpen = mobile && open;
   const [sessionError, setSessionError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
   const [bell, setBell] = useState(false);
   const inbox = useMotionPresence(bell);
   const { pathname } = useLocation();
   const menuTrigger = useRef(null);
   const drawerClose = useRef(null);
+  const drawerWasOpen = useRef(false);
+  const inboxTrigger = useRef(null);
 
   function closeDrawer() {
     setOpen(false);
-    menuTrigger.current?.focus();
   }
 
   useEffect(() => {
-    if (open && window.matchMedia("(max-width: 900px)").matches) drawerClose.current?.focus();
-  }, [open]);
+    const viewport = window.matchMedia(mobileSidebar);
+    function syncViewport() {
+      setMobile(viewport.matches);
+      if (!viewport.matches) setOpen(false);
+    }
+    syncViewport();
+    viewport.addEventListener("change", syncViewport);
+    return () => viewport.removeEventListener("change", syncViewport);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (drawerOpen) drawerClose.current?.focus({ preventScroll: true });
+    else if (drawerWasOpen.current && mobile) menuTrigger.current?.focus({ preventScroll: true });
+    drawerWasOpen.current = drawerOpen;
+  }, [drawerOpen, mobile]);
 
   useEffect(() => {
     setOpen(false);
@@ -55,19 +74,18 @@ export default function DashboardLayout() {
   }, [pathname]);
 
   useEffect(() => {
-    if (!open && !bell) return;
+    if (!drawerOpen && !bell) return;
     const closeOnEscape = (event) => {
-      if (event.key === "Escape") {
-        if (open) {
-          setOpen(false);
-          menuTrigger.current?.focus();
-        }
+      if (event.key !== "Escape") return;
+      if (drawerOpen) closeDrawer();
+      else if (bell) {
+        inboxTrigger.current?.focus();
         setBell(false);
       }
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [open, bell]);
+  }, [drawerOpen, bell]);
 
   useEffect(() => {
     if (!useMockApi || !user) return undefined;
@@ -88,6 +106,18 @@ export default function DashboardLayout() {
     };
   }, [db, user, execute]);
 
+  async function logout() {
+    setSessionError("");
+    setLoggingOut(true);
+    try {
+      await execute("logout");
+    } catch (failure) {
+      setSessionError(failure.message);
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
   if (!user) return <Navigate to="/login" replace />;
 
   const roleMenus = menus[user.role];
@@ -98,11 +128,10 @@ export default function DashboardLayout() {
 
   return (
     <div className="shell">
-      <a href="#workspace-main" className="skip-link">{t("Lewati ke konten")}</a>
-      {open && (
-        <button className="workspace-scrim" type="button" aria-hidden="true" tabIndex={-1} onClick={closeDrawer} />
-      )}
-      <aside id="workspace-sidebar" className={open ? "side open" : "side"}>
+      <a href="#workspace-main" className="skip-link" inert={drawerOpen}>{t("Lewati ke konten")}</a>
+      <button className="workspace-scrim" type="button" data-open={drawerOpen || undefined}
+        aria-hidden="true" tabIndex={-1} inert={!drawerOpen} onClick={closeDrawer} />
+      <aside id="workspace-sidebar" className={drawerOpen ? "side open" : "side"} inert={mobile && !drawerOpen}>
         <div className="side-brand">
           <Brand />
           <button className="mobile" ref={drawerClose} type="button" aria-label={t("Tutup menu")} onClick={closeDrawer}>
@@ -114,20 +143,20 @@ export default function DashboardLayout() {
           {Object.entries(roleMenus).map(([path, label]) => {
             const Icon = icons[path];
             return (
-              <NavLink end key={path} to={rolePath(user.role, path)} onClick={() => setOpen(false)}>
+              <NavLink end key={path} to={rolePath(user.role, path)} onClick={closeDrawer}>
                 <Icon size={18} aria-hidden="true" />
                 <span>{t(label)}</span>
               </NavLink>
             );
           })}
         </nav>
-        <button className="logout" type="button" onClick={() => execute("logout").catch((failure) => setSessionError(failure.message))}>
+        <button className="logout" type="button" disabled={loggingOut} aria-busy={loggingOut} onClick={logout}>
           <LogOut size={17} aria-hidden="true" />
           {t("Keluar")}
         </button>
       </aside>
 
-      <div className="workspace">
+      <div className="workspace" inert={drawerOpen}>
         <header className="workspace-header">
           <div className="workspace-heading">
             <button
@@ -135,9 +164,9 @@ export default function DashboardLayout() {
               ref={menuTrigger}
               type="button"
               aria-label={t("Buka menu")}
-              aria-expanded={open}
+              aria-expanded={drawerOpen}
               aria-controls="workspace-sidebar"
-              onClick={() => setOpen(!open)}
+              onClick={() => { setBell(false); setOpen(true); }}
             >
               <Menu size={21} aria-hidden="true" />
             </button>
@@ -147,6 +176,7 @@ export default function DashboardLayout() {
             <Lang />
             <button
               className="quiet workspace-bell"
+              ref={inboxTrigger}
               type="button"
               aria-label={unread ? t("Notifikasi") + " (" + unread + ")" : t("Notifikasi")}
               aria-expanded={bell}

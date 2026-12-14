@@ -33,7 +33,7 @@ function notificationGroups(items) {
   return groups.filter(([, rows]) => rows.length);
 }
 
-function NotificationItem({ item, destination, compact, selected, toggle, act, onOpen }) {
+function NotificationItem({ item, destination, compact, selected, toggle, act, onOpen, pending }) {
   const { t, lang } = useLanguage();
   const Icon = icons[item.type] || Info;
   const title = t("notification." + item.type + ".title");
@@ -43,6 +43,8 @@ function NotificationItem({ item, destination, compact, selected, toggle, act, o
     dateStyle: "medium", timeStyle: "short", timeZone: campusTimeZone,
   }).format(new Date(item.time));
   const actionable = destination?.requiresAction;
+  const readAction = "read-" + item.id;
+  const removeAction = "remove-" + item.id;
   const content = (
     <>
       <span className="notification-title">{!item.read && <span className="notification-dot" />}<strong>{title}</strong></span>
@@ -70,10 +72,12 @@ function NotificationItem({ item, destination, compact, selected, toggle, act, o
       <div className="notification-item-actions">
         {!item.read && (
           <button type="button" className="quiet" aria-label={t("Tandai dibaca") + " " + title} title={t("Tandai dibaca")}
-            onClick={() => act("markRead", [item.id])}><CheckCircle2 size={16} aria-hidden="true" /></button>
+            disabled={Boolean(pending)} aria-busy={pending === readAction}
+            onClick={() => act("markRead", [item.id], readAction)}><CheckCircle2 size={16} aria-hidden="true" /></button>
         )}
         <button type="button" className="quiet" aria-label={t("Hapus notifikasi") + " " + title} title={t("Hapus notifikasi")}
-          onClick={() => act("remove", [item.id])}><Trash2 size={16} aria-hidden="true" /></button>
+          disabled={Boolean(pending)} aria-busy={pending === removeAction}
+          onClick={() => act("remove", [item.id], removeAction)}><Trash2 size={16} aria-hidden="true" /></button>
       </div>
     </li>
   );
@@ -86,6 +90,7 @@ function Inbox({ compact, user, onNavigate }) {
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [selection, setSelection] = useState([]);
   const [message, setToast] = useState(null);
+  const [pending, setPending] = useState("");
   const { content: toast, ref: toastRef, exiting } = useMotionPresence(message);
   const rows = notificationsFor(db, user);
   const unread = rows.filter((item) => !item.read);
@@ -98,7 +103,9 @@ function Inbox({ compact, user, onNavigate }) {
     return () => window.clearTimeout(timer);
   }, [message]);
 
-  async function act(operation, ids, silent = false) {
+  async function act(operation, ids, control = operation, silent = false) {
+    if (pending) return false;
+    setPending(control);
     try {
       await execute("changeInbox", user, operation, ids);
       if (operation !== "markRead") setSelection([]);
@@ -107,6 +114,8 @@ function Inbox({ compact, user, onNavigate }) {
     } catch (failure) {
       setToast({ message: "Tindakan notifikasi gagal.", error: t(failure.message) });
       return false;
+    } finally {
+      setPending("");
     }
   }
 
@@ -117,7 +126,7 @@ function Inbox({ compact, user, onNavigate }) {
       return;
     }
     event.preventDefault();
-    if (await act("markRead", [item.id], true)) {
+    if (await act("markRead", [item.id], "open-" + item.id, true)) {
       navigate(to);
       onNavigate?.();
     }
@@ -133,7 +142,8 @@ function Inbox({ compact, user, onNavigate }) {
     <section className="card notification-center">
       <div className="row">
         {compact ? <h2>{t("Notifikasi")}</h2> : <h1>{t("Notifikasi")}</h1>}
-        <button type="button" className="quiet" disabled={!unread.length} onClick={() => act("markRead")}>
+        <button type="button" className="quiet" disabled={!unread.length || Boolean(pending)}
+          aria-busy={pending === "markRead"} onClick={() => act("markRead")}>
           {t("Tandai semua dibaca")}
         </button>
       </div>
@@ -155,13 +165,15 @@ function Inbox({ compact, user, onNavigate }) {
                 {t("Pilih semua di tab ini")}
               </label>
             )}
-            <button type="button" className="quiet" disabled={!selected.length} onClick={() => act("remove", selected)}>
+            <button type="button" className="quiet" disabled={!selected.length || Boolean(pending)}
+              aria-busy={pending === "removeSelected"} onClick={() => act("remove", selected, "removeSelected")}>
               {t("Hapus terpilih")}{selected.length ? " (" + selected.length + ")" : ""}
             </button>
-            <button type="button" className="quiet" disabled={rows.length === unread.length} onClick={() => act("removeRead")}>
+            <button type="button" className="quiet" disabled={rows.length === unread.length || Boolean(pending)}
+              aria-busy={pending === "removeRead"} onClick={() => act("removeRead")}>
               {t("Hapus yang sudah dibaca")}
             </button>
-            <button type="button" className="quiet" disabled={!rows.length}
+            <button type="button" className="quiet" disabled={!rows.length || Boolean(pending)} aria-busy={pending === "remove"}
               onClick={() => { if (window.confirm(t("Hapus seluruh notifikasi Anda?"))) act("remove"); }}>
               {t("Hapus semua")}
             </button>
@@ -176,7 +188,7 @@ function Inbox({ compact, user, onNavigate }) {
             <ul>
               {items.map((item) => <NotificationItem key={item.id} item={item} compact={compact}
                 destination={notificationDestination(db, user, item)} selected={selected.includes(item.id)}
-                toggle={() => toggle(item.id)} act={act} onOpen={onOpen} />)}
+                toggle={() => toggle(item.id)} act={act} onOpen={onOpen} pending={pending} />)}
             </ul>
           </div>
         ))}

@@ -17,6 +17,7 @@ function UserEditor({ technician, record, save, close }) {
   const creating = !record;
   async function submit(event) {
     event.preventDefault();
+    if (saving) return;
     setSaving(true);
     setError("");
     try {
@@ -64,7 +65,7 @@ function UserEditor({ technician, record, save, close }) {
       </div>
       {error && <p role="alert">{t(error)}</p>}
       <div className="actions">
-        <button disabled={saving}>{t("Simpan")}</button>
+        <button disabled={saving} aria-busy={saving}>{t("Simpan")}</button>
         <button type="button" className="quiet" disabled={saving} onClick={close}>{t("Batal")}</button>
       </div>
     </form>

@@ -73,7 +73,9 @@ export function Pager({ rows, render }) {
   return (
     <>
       {rows.length ? (
-        render(rows.slice((p - 1) * size, p * size))
+        <div className="pager-results" key={`${p}:${size}`}>
+          {render(rows.slice((p - 1) * size, p * size))}
+        </div>
       ) : (
         <p className="empty">{t("Belum ada data")}</p>
       )}

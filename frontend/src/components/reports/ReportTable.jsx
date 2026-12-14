@@ -86,7 +86,7 @@ export function ReportList({ rows, columns, scope, mode = "standard" }) {
           </select>
         )}
       </div>
-      <section key={scope} className="card motion-tab">
+      <section key={scope} className="card">
         <Pager key={JSON.stringify([scope, filters])} rows={filtered} render={(page) => (
           <div>
             <small className="table-hint">{t("Geser tabel untuk melihat kolom lainnya.")}</small>

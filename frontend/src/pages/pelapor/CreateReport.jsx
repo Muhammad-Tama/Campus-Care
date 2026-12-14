@@ -12,6 +12,7 @@ export default function CreateReport() {
   const navigate = useNavigate();
   const [photo, setPhoto] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   if (user.role !== "Pelapor") return <Navigate to="/403" replace />;
 
   const ready = db.categories.length > 0 && db.locations.some((building) =>
@@ -19,13 +20,17 @@ export default function CreateReport() {
 
   async function submit(event) {
     event.preventDefault();
+    if (!ready || saving) return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
+    setSaving(true);
+    setError("");
     try {
-      if (!ready) return;
       const id = await execute("createReport", user.id, values, photo);
       navigate("/app/report/" + id);
     } catch (failure) {
       setError(failure.message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -35,7 +40,7 @@ export default function CreateReport() {
       <form className="card" onSubmit={submit}>
         {!ready && <p role="status">{t("REPORT_MASTER_REQUIRED")}</p>}
         <ReportFields onPhotoChange={setPhoto} />
-        <button disabled={!ready}>{t("Simpan")}</button>
+        <button disabled={!ready || saving} aria-busy={saving}>{t("Simpan")}</button>
         {error && <p role="alert">{t(error)}</p>}
       </form>
     </>

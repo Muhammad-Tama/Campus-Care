@@ -125,7 +125,7 @@ export default function Profile() {
             </Field>
           )}
         </div>
-        <button disabled={photoBusy || saving || passwordBusy}>{t("Simpan")}</button>
+        <button disabled={photoBusy || saving || passwordBusy} aria-busy={saving}>{t("Simpan")}</button>
         {feedback.error && <small role="alert">{t(feedback.error)}</small>}
         {feedback.message && <small role="status">{t(feedback.message)}</small>}
       </form>
@@ -143,7 +143,7 @@ export default function Profile() {
             <input type="password" name="confirm" autoComplete="new-password" minLength={8} required />
           </Field>
         </div>
-        <button disabled={passwordBusy || saving}>{t("Ubah sandi")}</button>
+        <button disabled={passwordBusy || saving} aria-busy={passwordBusy}>{t("Ubah sandi")}</button>
         {passwordFeedback.error && <small role="alert">{t(passwordFeedback.error)}</small>}
         {passwordFeedback.message && <small role="status">{t(passwordFeedback.message)}</small>}
       </form>

@@ -19,6 +19,7 @@ export default function Login() {
 
   async function submit(event) {
     event.preventDefault();
+    if (saving) return;
     setSaving(true);
     const values = Object.fromEntries(new FormData(event.currentTarget));
     try {
@@ -39,6 +40,7 @@ export default function Login() {
 
   async function replaceInitialPassword(event) {
     event.preventDefault();
+    if (saving) return;
     setSaving(true);
     setError("");
     const values = Object.fromEntries(new FormData(event.currentTarget));
@@ -59,7 +61,7 @@ export default function Login() {
         <PasswordField label={t("Sandi awal")} name="currentPassword" minLength={1} autoComplete="current-password" />
         <PasswordField label={t("Sandi baru")} name="password" minLength={8} autoComplete="new-password" />
         <PasswordField label={t("Konfirmasi sandi")} name="confirm" minLength={8} autoComplete="new-password" />
-        <button disabled={saving}>{t("Simpan dan masuk")}</button>
+        <button disabled={saving} aria-busy={saving}>{t("Simpan dan masuk")}</button>
       </form>
       {error && <p role="alert">{t(error)}</p>}
       <button type="button" className="quiet" disabled={saving} onClick={() => { setPendingId(""); setError(""); }}>{t("Batal")}</button>
@@ -73,7 +75,7 @@ export default function Login() {
       <form onSubmit={submit}>
         <Field label="Email"><input name="email" type="email" autoComplete="username" required /></Field>
         <PasswordField label={t("Kata sandi")} name="password" minLength={1} autoComplete="current-password" />
-        <button disabled={saving}>{t("Masuk")}</button>
+        <button disabled={saving} aria-busy={saving}>{t("Masuk")}</button>
       </form>
       {error && <p role="alert">{t(error)}</p>}
     </>

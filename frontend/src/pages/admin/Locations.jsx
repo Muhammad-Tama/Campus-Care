@@ -56,16 +56,16 @@ function LocationMap({ location }) {
   );
 }
 
-function LocationActions({ record, level, parent, open, remove, children }) {
+function LocationActions({ record, level, parent, open, remove, busy, removing, children }) {
   const { t } = useLanguage();
   const target = { ...parent, level, id: record.id };
   return (
     <div className="actions">
       {children}
       <button type="button" className="quiet" aria-label={t(levels[level].edit) + " " + record.name}
-        onClick={() => open(target, record)}>{t("Edit")}</button>
+        disabled={busy} onClick={() => open(target, record)}>{t("Edit")}</button>
       <button type="button" className="quiet" aria-label={t("Hapus") + " " + record.name}
-        onClick={() => remove(target)}>{t("Hapus")}</button>
+        disabled={busy} aria-busy={removing?.id === record.id && removing?.level === level} onClick={() => remove(target)}>{t("Hapus")}</button>
     </div>
   );
 }
@@ -78,6 +78,9 @@ export default function Locations() {
   const [query, setQuery] = useState("");
   const [mapSearch, setMapSearch] = useState("");
   const [mapAddress, setMapAddress] = useState(undefined);
+  const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState(null);
+  const busy = saving || removing !== null;
   const preview = mapAddress === undefined ? editor?.record : { mapAddress };
   const rows = matchingLocations(db.locations, query);
   const floorCounts = new Map(db.locations.map((building) => [building.id, building.floors.length]));
@@ -103,6 +106,7 @@ export default function Locations() {
 
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
     if (editor.target.level === "building") {
       if (mapSearch.trim() !== (preview?.mapAddress || "")) {
@@ -111,16 +115,21 @@ export default function Locations() {
       }
       if (mapAddress !== undefined) values.mapAddress = mapAddress;
     }
+    setSaving(true);
+    setError("");
     try {
       await execute("saveLocation", editor.target, values);
       setEditor(null);
       setError("");
     } catch (failure) {
       setError(failure.message);
+    } finally {
+      setSaving(false);
     }
   }
 
   async function remove(target) {
+    if (busy) return;
     try {
       const impact = locationDeletionImpact(db, target);
       const message = t("LOCATION_DELETE_CONFIRM")
@@ -128,6 +137,8 @@ export default function Locations() {
         .replace("{rooms}", String(impact.rooms))
         .replace("{name}", () => impact.name);
       if (!window.confirm(message)) return;
+      setRemoving(target);
+      setError("");
       await execute("removeLocation", target, impact);
       setEditor((current) => {
         const edited = current?.target;
@@ -139,6 +150,8 @@ export default function Locations() {
       setError("");
     } catch (failure) {
       setError(failure.message);
+    } finally {
+      setRemoving(null);
     }
   }
 
@@ -146,7 +159,7 @@ export default function Locations() {
     <>
       <div className="row">
         <h1>{t("Data Lokasi")}</h1>
-        <button type="button" onClick={() => open({ level: "building" })}>{t(levels.building.add)}</button>
+        <button type="button" disabled={busy} onClick={() => open({ level: "building" })}>{t(levels.building.add)}</button>
       </div>
       <div className="filters">
         <input aria-label={t("Cari lokasi")} placeholder={t("Cari lokasi")} value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -178,8 +191,8 @@ export default function Locations() {
             </>
           )}
           <div className="actions">
-            <button>{t("Simpan")}</button>
-            <button type="button" className="quiet" onClick={() => { setEditor(null); setError(""); }}>{t("Batal")}</button>
+            <button disabled={busy} aria-busy={saving}>{t("Simpan")}</button>
+            <button type="button" className="quiet" disabled={saving} onClick={() => { setEditor(null); setError(""); }}>{t("Batal")}</button>
           </div>
         </form>
       )}
@@ -191,8 +204,8 @@ export default function Locations() {
               <article className="location-building" key={building.id}>
                 <h2>{building.name}</h2>
                 <LocationMap location={building} />
-                <LocationActions record={building} level="building" open={open} remove={remove}>
-                  <button type="button" onClick={() => open({ level: "floor", buildingId: building.id, parentName: building.name })}>
+                <LocationActions record={building} level="building" open={open} remove={remove} busy={busy} removing={removing}>
+                  <button type="button" disabled={busy} onClick={() => open({ level: "floor", buildingId: building.id, parentName: building.name })}>
                     {t(levels.floor.add)}
                   </button>
                 </LocationActions>
@@ -203,8 +216,8 @@ export default function Locations() {
                     return (
                       <details key={floor.id}>
                         <summary><ChevronDown size={16} aria-hidden="true" />{t("Lantai")} {floor.name}</summary>
-                        <LocationActions record={floor} level="floor" parent={parent} open={open} remove={remove}>
-                          <button type="button" onClick={() => open({ ...parent, level: "room", parentName: building.name + " / " + floor.name })}>
+                        <LocationActions record={floor} level="floor" parent={parent} open={open} remove={remove} busy={busy} removing={removing}>
+                          <button type="button" disabled={busy} onClick={() => open({ ...parent, level: "room", parentName: building.name + " / " + floor.name })}>
                             {t(levels.room.add)}
                           </button>
                         </LocationActions>
@@ -212,7 +225,7 @@ export default function Locations() {
                           <div key={room.id} className="entry row">
                             <span>{room.name}</span>
                             <LocationActions record={room} level="room" parent={{ ...parent, parentName: building.name + " / " + floor.name }}
-                              open={open} remove={remove} />
+                              open={open} remove={remove} busy={busy} removing={removing} />
                           </div>
                         ))}
                       </details>
