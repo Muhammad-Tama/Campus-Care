@@ -1,1 +1,2 @@
-export const catalogKey = (name) => String(name ?? "").trim().toLowerCase();
+export const uid = () => crypto.randomUUID();
+export const now = () => new Date().toISOString();

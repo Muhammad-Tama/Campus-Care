@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAppData } from "../../contexts/AppDataContext";
 import { Field, Pager } from "../../components/ui/Controls";
-import { catalogKey } from "../../utils/values";
+import { catalogKey } from "../../data/catalogData";
 import { locationDeletionImpact } from "../../services/masterDataService";
 
 const levels = {

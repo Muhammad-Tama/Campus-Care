@@ -1,3 +1,4 @@
+import { useMockApi } from "../services/campusService";
 import { useMotionPresence } from "../components/ui/useMotionPresence";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, Outlet, useLocation, NavLink } from "react-router";
@@ -12,7 +13,7 @@ import { Avatar } from "../components/ui/Controls";
 import { Brand, Lang } from "../components/layout/Branding";
 import { menus, rolePath } from "../routes/menus";
 import Notifications from "../pages/shared/Notifications";
-import { notificationsFor } from "../services/notificationService";
+import { dueReminders, notificationsFor } from "../services/notificationService";
 
 const icons = {
   "": LayoutDashboard, reports: ClipboardList, assignments: UserCheck,
@@ -67,6 +68,25 @@ export default function DashboardLayout() {
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [open, bell]);
+
+  useEffect(() => {
+    if (!useMockApi || !user) return undefined;
+    async function checkReminders() {
+      if (!dueReminders(db, user).length) return;
+      try {
+        await execute("saveDueReminders", user);
+      } catch (failure) {
+        console.warn("CampusCare reminders:", failure.message);
+      }
+    }
+    checkReminders();
+    const timer = window.setInterval(checkReminders, 60000);
+    window.addEventListener("focus", checkReminders);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", checkReminders);
+    };
+  }, [db, user, execute]);
 
   if (!user) return <Navigate to="/login" replace />;
 
