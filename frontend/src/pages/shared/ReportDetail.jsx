@@ -10,6 +10,39 @@ import { ReportStatus } from "../../components/reports/ReportTable";
 import { actionLabels, allowed, completedBy, reportAccess, reportHistory } from "../../services/reportService";
 import { rolePath } from "../../routes/menus";
 
+function getLocationMap(location) {
+  const address = location.mapAddress?.trim() || "";
+  let query = address;
+  let link;
+
+  if (URL.canParse(address)) {
+    const url = new URL(address);
+    const mapsHost = /^(?:(?:www|maps)\.)?google\.(?:com|co\.id)$/.test(url.hostname);
+    const mapsPage = mapsHost && (url.pathname === "/maps" || url.pathname.startsWith("/maps/"));
+    const shareLink = url.hostname === "maps.app.goo.gl" ||
+      (url.hostname === "goo.gl" && url.pathname.startsWith("/maps/"));
+    if (url.protocol !== "https:" || (!mapsPage && !shareLink)) return null;
+
+    link = url.href;
+    if (mapsPage && (url.pathname === "/maps/embed" || url.pathname.startsWith("/maps/embed/"))) {
+      return { link, embed: link };
+    }
+    query = mapsPage ? (url.searchParams.get("query") || url.searchParams.get("q") || "").trim() : "";
+    if (!query) return { link };
+  } else if (!address) {
+    const lat = String(location.lat ?? "").trim();
+    const lng = String(location.lng ?? "").trim();
+    if (!lat || !lng || !Number.isFinite(+lat) || !Number.isFinite(+lng)) return null;
+    query = lat + "," + lng;
+  }
+
+  const encoded = encodeURIComponent(query);
+  return {
+    link: link || "https://www.google.com/maps/search/?api=1&query=" + encoded,
+    embed: "https://maps.google.com/maps?output=embed&q=" + encoded,
+  };
+}
+
 export default function ReportDetail() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -47,10 +80,8 @@ export default function ReportDetail() {
   }
 
   const name = (accountId) => db.users.find((person) => person.id === accountId)?.name || "-";
-  const { lat, lng } = db.locations.find((building) => building.id === place.buildingId) || place;
-  const coordinates = lat !== "" && lng !== "" &&
-    Number.isFinite(+lat) && Number.isFinite(+lng);
-  const map = "https://www.google.com/maps?q=" + encodeURIComponent(lat + "," + lng);
+  const building = db.locations.find((row) => row.id === place.buildingId);
+  const map = getLocationMap(building || place);
   const permissions = allowed(report, user);
   const reporter = user.role === "Pelapor";
   const otherActions = Object.keys(permissions).filter((action) => action !== "rate" && permissions[action]);
@@ -87,12 +118,12 @@ export default function ReportDetail() {
               </Fragment>
             ))}
           </dl>
-          {coordinates ? (
-            <>
-              <iframe title="Google Maps" loading="lazy" src={map + "&output=embed"} />
-              <a href={map} target="_blank" rel="noreferrer">Google Maps ↗</a>
-            </>
-          ) : <p>{t("Koordinat gedung belum dikonfigurasi.")}</p>}
+          {map ? (
+            <div className="location-map">
+              {map.embed && <iframe title={t("Peta Google Maps")} loading="lazy" src={map.embed} />}
+              <a className="btn quiet" href={map.link} target="_blank" rel="noreferrer">{t("Buka di Google Maps")}</a>
+            </div>
+          ) : <p>{t("Lokasi belum ditentukan")}</p>}
         </section>
         <section className="card">
           <h2>{t("Dokumentasi")}</h2>
